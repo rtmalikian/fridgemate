@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#eef5f1"/>
+  <rect x="60" y="70" width="840" height="390" rx="22" fill="#f9fbfa" stroke="#cfded5" stroke-width="8"/>
+  <rect x="90" y="150" width="780" height="18" fill="#d9e7df"/>
+  <circle cx="220" cy="300" r="58" fill="#c9342f"/>
+  <circle cx="282" cy="288" r="52" fill="#d43b32"/>
+  <path d="M250 230c16-34 42-38 64-24" fill="none" stroke="#55795a" stroke-width="10" stroke-linecap="round"/>
+  <rect x="520" y="190" width="240" height="170" rx="18" fill="#2f8b57"/>
+  <path d="M560 270c50-64 120-72 170-18-42 62-118 80-170 18z" fill="#63b56d"/>
+  <text x="80" y="510" font-family="Arial" font-size="26" fill="#516157">Fixture: fridge top</text>
+</svg>

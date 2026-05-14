@@ -1,0 +1,7 @@
+{
+  "pantry_week_1.svg": [
+    {"label": "rice", "confidence": 0.84, "bbox": [0.10, 0.20, 0.34, 0.74]},
+    {"label": "pasta", "confidence": 0.79, "bbox": [0.40, 0.15, 0.64, 0.68]},
+    {"label": "canned beans", "confidence": 0.91, "bbox": [0.68, 0.28, 0.88, 0.60]}
+  ]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#e7f2fb"/>
+  <rect x="60" y="70" width="840" height="390" rx="22" fill="#f7fbff" stroke="#bdd5e8" stroke-width="8"/>
+  <rect x="210" y="180" width="530" height="210" rx="28" fill="#5c9bc5"/>
+  <rect x="245" y="220" width="460" height="72" rx="14" fill="#dceef9"/>
+  <text x="315" y="267" font-family="Arial" font-size="40" fill="#2e5f7d">Frozen veg</text>
+  <text x="80" y="510" font-family="Arial" font-size="26" fill="#516157">Fixture: freezer</text>
+</svg>

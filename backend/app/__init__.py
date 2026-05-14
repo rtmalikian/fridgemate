@@ -1,0 +1,2 @@
+"""Fridgemate backend package."""
+

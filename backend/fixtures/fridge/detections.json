@@ -1,0 +1,17 @@
+{
+  "fridge_top.svg": [
+    {"label": "apples", "confidence": 0.88, "bbox": [0.10, 0.20, 0.35, 0.55]},
+    {"label": "spinach", "confidence": 0.74, "bbox": [0.52, 0.18, 0.82, 0.50]}
+  ],
+  "fridge_middle.svg": [
+    {"label": "carrots", "confidence": 0.82, "bbox": [0.12, 0.28, 0.42, 0.58]},
+    {"label": "cucumbers", "confidence": 0.65, "bbox": [0.54, 0.31, 0.83, 0.57]}
+  ],
+  "fridge_bottom.svg": [
+    {"label": "berries", "confidence": 0.69, "bbox": [0.18, 0.25, 0.45, 0.62]},
+    {"label": "lettuce", "confidence": 0.72, "bbox": [0.55, 0.23, 0.86, 0.64]}
+  ],
+  "freezer.svg": [
+    {"label": "frozen vegetables", "confidence": 0.61, "bbox": [0.22, 0.25, 0.74, 0.60]}
+  ]
+}
