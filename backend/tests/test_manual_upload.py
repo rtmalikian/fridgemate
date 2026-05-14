@@ -45,11 +45,13 @@ def test_manual_photo_upload_saves_selected_location() -> None:
     assert payload["location"] == "fridge_door"
     assert payload["snapshots"][0]["zone"] == "fridge_door"
     assert "/manual/fridge_door/" in payload["snapshots"][0]["path"]
-    assert payload["detections_created"] == 1
+    assert payload["detections_created"] >= 6
     assert payload["detections"][0]["zone"] == "fridge_door"
     assert payload["detections"][0]["needs_confirmation"] is True
+    assert payload["detections"][0]["crop_path"]
     inventory = client.get("/inventory").json()
     assert inventory[0]["review_image_url"].startswith("/snapshots/manual/fridge_door/")
+    assert "/crops/" in inventory[0]["review_image_url"]
     assert inventory[0]["detection_id"] == payload["detections"][0]["id"]
 
 
@@ -70,7 +72,7 @@ def test_pantry_photos_route_through_manual_pipeline() -> None:
     payload = response.json()
     assert payload["location"] == "pantry"
     assert payload["snapshots"][0]["zone"] == "pantry"
-    assert payload["detections_created"] == 1
+    assert payload["detections_created"] >= 6
     assert payload["detections"][0]["zone"] == "pantry"
     assert client.get("/pantry/reminder").json()["due"] is False
 
