@@ -19,12 +19,24 @@ def simple_jpeg() -> bytes:
 
 
 @pytest.fixture(autouse=True)
-def clear_store() -> None:
+def clear_store():
+    original_snapshots = list(store.snapshots)
+    original_detections = list(store.detections)
+    original_inventory = list(store.inventory)
+    original_events = list(store.events)
+    original_pantry_last_uploaded_at = store.pantry_last_uploaded_at
     store.snapshots = []
     store.detections = []
     store.inventory = []
     store.events = []
     store.pantry_last_uploaded_at = None
+    store._save()
+    yield
+    store.snapshots = original_snapshots
+    store.detections = original_detections
+    store.inventory = original_inventory
+    store.events = original_events
+    store.pantry_last_uploaded_at = original_pantry_last_uploaded_at
     store._save()
 
 

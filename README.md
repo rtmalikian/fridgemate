@@ -163,6 +163,25 @@ cd /Users/raphael/Coding/fridgemate
 PYTHONPATH=. ./.venv/bin/python scripts/export_training_candidates.py
 ```
 
+## Reprocess Existing Uploads
+
+Use this when the OpenCV proposal logic changes and existing pantry/manual uploads need fresh candidate regions. The default command is a dry run and reports duplicate snapshot paths:
+
+```bash
+cd /Users/raphael/Coding/fridgemate
+PYTHONPATH=. ./.venv/bin/python scripts/reprocess_manual_uploads.py
+```
+
+Apply the migration after reviewing the report:
+
+```bash
+PYTHONPATH=. ./.venv/bin/python scripts/reprocess_manual_uploads.py --apply
+```
+
+The apply mode writes a JSON backup in `data/`, discovers uploaded image files that are missing from SQLite, preserves confirmed inventory items, removes stale unconfirmed heuristic detections for manual/pantry snapshots, and creates new multi-region review candidates.
+
+Backend tests preserve and restore the local SQLite store around manual-upload API tests so verification runs do not erase uploaded-photo state.
+
 ## Notes
 
 Freshness and spoilage alerts are estimates, not food-safety guarantees. The app should use direct, supportive wording and always allow human correction.
