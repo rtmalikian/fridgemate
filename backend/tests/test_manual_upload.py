@@ -48,6 +48,9 @@ def test_manual_photo_upload_saves_selected_location() -> None:
     assert payload["detections_created"] == 1
     assert payload["detections"][0]["zone"] == "fridge_door"
     assert payload["detections"][0]["needs_confirmation"] is True
+    inventory = client.get("/inventory").json()
+    assert inventory[0]["review_image_url"].startswith("/snapshots/manual/fridge_door/")
+    assert inventory[0]["detection_id"] == payload["detections"][0]["id"]
 
 
 def test_manual_photo_upload_rejects_invalid_location() -> None:
@@ -77,3 +80,22 @@ def test_config_exposes_manual_upload_locations() -> None:
     locations = client.get("/config/profile").json()["manual_upload_locations"]
     values = {location["value"] for location in locations}
     assert {"fridge_top_drawer", "fridge_bottom_drawer", "fridge_door", "freezer_drawer"} <= values
+
+
+def test_confirming_manual_detection_updates_training_label() -> None:
+    client = TestClient(app)
+    upload_response = upload(client, "fridge_top_drawer")
+    detection_id = upload_response.json()["detections"][0]["id"]
+    item = client.get("/inventory").json()[0]
+
+    response = client.patch(f"/inventory/{item['id']}", json={"name": "apples", "confirmed": True})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["name"] == "apples"
+    assert payload["confirmed"] is True
+    detection = next(entry for entry in store.detections if entry.id == detection_id)
+    assert detection.label == "apples"
+    events = client.get(f"/inventory/{item['id']}/events").json()
+    assert events[-1]["event_type"] == "user_training_correction"
+    assert events[-1]["details"]["corrected_name"] == "apples"

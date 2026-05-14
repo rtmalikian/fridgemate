@@ -16,8 +16,8 @@ Existing datasets can help bootstrap food recognition, but they do not solve hou
 Use public datasets for broad categories and model experiments. Rely on the Fridgemate correction loop for household-specific truth:
 
 1. Detect uncertain item.
-2. Ask user or caregiver to confirm.
-3. Store corrected crop and label.
-4. Export training candidates.
-5. Fine-tune or evaluate later.
-
+2. Show the source image thumbnail in the review queue.
+3. Ask user or caregiver to enter the correct label.
+4. Relabel the linked detection and record a `user_training_correction` event.
+5. Export training candidates.
+6. Fine-tune or evaluate later.

@@ -23,7 +23,7 @@ The prototype runs with fixture images on a laptop and is shaped for deployment 
 - Shelf-life scoring from local seed rules.
 - Recipe suggestions from local recipe data.
 - Pantry photo upload endpoint and web upload control.
-- Manual fridge/freezer/pantry photo upload with location selection and local detection regions for review.
+- Manual fridge/freezer/pantry photo upload with location selection, image thumbnails, and local detection regions for review.
 - Web dashboard for inventory, alerts, recipes, camera health, caregiver summary, and Android pairing.
 - Android companion skeleton with Compose screens and API contract.
 - Tests for freshness, inventory merge behavior, recipe ranking, fixture vision, and backup export.
@@ -151,6 +151,8 @@ PYTHONPATH=. ./.venv/bin/python -m pytest backend/tests
 ```
 
 ## Training Candidate Export
+
+Manual photo detections show the source image thumbnail in the review queue. When a user corrects an unknown item label, Fridgemate relabels the linked detection and records a `user_training_correction` event so the example can be exported for future OpenCV or model work.
 
 After users confirm detected labels, export correction data for future model work:
 

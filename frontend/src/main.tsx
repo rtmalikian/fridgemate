@@ -20,6 +20,10 @@ type InventoryItem = {
   confidence: number;
   confirmed: boolean;
   expected_use_by_date?: string | null;
+  detection_id?: string | null;
+  detection_label?: string | null;
+  detection_bbox?: number[] | null;
+  review_image_url?: string | null;
 };
 
 type CameraStatus = {
@@ -137,10 +141,11 @@ function App() {
     }
   };
 
-  const confirmItem = async (item: InventoryItem) => {
+  const confirmItem = async (item: InventoryItem, label?: string) => {
+    const nextName = label?.trim() || item.name;
     await api(`/inventory/${item.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ confirmed: true }),
+      body: JSON.stringify({ name: nextName, confirmed: true }),
     });
     await load();
   };
@@ -351,16 +356,43 @@ function EmptyState({ text }: { text: string }) {
   return <p className="empty">{text}</p>;
 }
 
-function InventoryRow({ item, onConfirm }: { item: InventoryItem; onConfirm: (item: InventoryItem) => void }) {
+function InventoryRow({ item, onConfirm }: { item: InventoryItem; onConfirm: (item: InventoryItem, label?: string) => void }) {
+  const [label, setLabel] = useState(item.name === 'unknown' ? '' : item.name);
+  const needsReview = !item.confirmed;
+
+  const saveLabel = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onConfirm(item, label);
+  };
+
   return (
-    <article className="inventory-row">
-      <div>
-        <h3>{item.name}</h3>
-        <p>{formatZone(item.location)} · {item.quantity} {item.unit} · {Math.round(item.confidence * 100)}% confidence</p>
+    <article className={`inventory-row${needsReview ? ' needs-review' : ''}`}>
+      {needsReview && item.review_image_url && (
+        <img className="review-thumb" src={item.review_image_url} alt={`Review ${item.name}`} />
+      )}
+      <div className="inventory-content">
+        <div>
+          <h3>{item.name}</h3>
+          <p>{formatZone(item.location)} · {item.quantity} {item.unit} · {Math.round(item.confidence * 100)}% confidence</p>
+          {needsReview && item.detection_id && <p>Training candidate: {item.detection_id}</p>}
+        </div>
+        {needsReview && (
+          <form className="review-form" onSubmit={saveLabel}>
+            <input
+              aria-label={`Correct label for ${item.name}`}
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+              placeholder="What is this item?"
+            />
+            <button className="small" type="submit">Save label</button>
+          </form>
+        )}
       </div>
       <div className="row-actions">
         <StatusBadge status={item.confirmed ? item.status : 'needs_confirmation'} />
-        {!item.confirmed && <button className="small" onClick={() => onConfirm(item)}>Confirm</button>}
+        {!needsReview && item.review_image_url && (
+          <img className="confirmed-thumb" src={item.review_image_url} alt="" />
+        )}
       </div>
     </article>
   );

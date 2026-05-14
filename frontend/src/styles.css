@@ -240,6 +240,42 @@ code {
   padding: 14px;
 }
 
+.inventory-row.needs-review {
+  align-items: stretch;
+  background: #fbfcfa;
+}
+
+.inventory-content {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.review-thumb {
+  width: 120px;
+  height: 90px;
+  flex: 0 0 120px;
+  border: 1px solid #dbe4dc;
+  border-radius: 8px;
+  background: #eef2ed;
+  object-fit: cover;
+}
+
+.confirmed-thumb {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #dbe4dc;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.review-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
 .alert,
 .camera {
   align-items: flex-start;
@@ -389,6 +425,17 @@ code {
   }
 
   .manual-form {
+    grid-template-columns: 1fr;
+  }
+
+  .review-thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    flex-basis: auto;
+  }
+
+  .review-form {
     grid-template-columns: 1fr;
   }
 

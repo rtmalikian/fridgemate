@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -10,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend.app.locations import MANUAL_UPLOAD_LOCATIONS
-from backend.app.schemas import InventoryItem, Snapshot, new_id
+from backend.app.schemas import InventoryEvent, InventoryItem, Snapshot, new_id
 from backend.app.services.barcode import lookup_openfoodfacts
 from backend.app.services.camera import camera_status, capture_fixture_snapshots, capture_usb_snapshots
 from backend.app.services.exporter import write_backup
@@ -62,6 +63,84 @@ class BarcodePayload(BaseModel):
 
 class IdentifyPayload(BaseModel):
     label_hint: str | None = None
+
+
+def _snapshot_url(snapshot_path: str | None) -> str | None:
+    if not snapshot_path:
+        return None
+    path = Path(snapshot_path)
+    snapshot_root = settings.snapshot_dir
+    try:
+        relative = path.resolve().relative_to(snapshot_root.resolve())
+    except ValueError:
+        try:
+            relative = path.relative_to(snapshot_root)
+        except ValueError:
+            return None
+    return f"/snapshots/{relative.as_posix()}"
+
+
+def _latest_detection_context(item_id: str) -> dict[str, Any]:
+    events = [event for event in store.events if event.item_id == item_id]
+    for event in reversed(events):
+        detection_id = event.details.get("detection_id")
+        if not detection_id:
+            continue
+        detection = next((entry for entry in store.detections if entry.id == detection_id), None)
+        if not detection:
+            continue
+        snapshot = next((entry for entry in store.snapshots if entry.id == detection.snapshot_id), None)
+        return {
+            "detection_id": detection.id,
+            "detection_label": detection.label,
+            "detection_bbox": detection.bbox,
+            "review_image_url": _snapshot_url(detection.crop_path or (snapshot.path if snapshot else None)),
+            "review_snapshot_id": snapshot.id if snapshot else None,
+            "review_snapshot_path": snapshot.path if snapshot else None,
+        }
+    return {
+        "detection_id": None,
+        "detection_label": None,
+        "detection_bbox": None,
+        "review_image_url": None,
+        "review_snapshot_id": None,
+        "review_snapshot_path": None,
+    }
+
+
+def _inventory_row(item: InventoryItem) -> dict[str, Any]:
+    return {**asdict(item), **_latest_detection_context(item.id)}
+
+
+def _record_training_correction(item: InventoryItem, previous_name: str) -> None:
+    context = _latest_detection_context(item.id)
+    detection_id = context.get("detection_id")
+    if not detection_id:
+        return
+    detection = next((entry for entry in store.detections if entry.id == detection_id), None)
+    if detection:
+        detection.label = item.name
+        detection.needs_confirmation = False
+        detection.confidence = max(detection.confidence, item.confidence)
+    store.events.append(
+        InventoryEvent(
+            id=new_id("evt"),
+            item_id=item.id,
+            event_type="user_training_correction",
+            occurred_at=datetime.utcnow().isoformat(),
+            details={
+                "detection_id": detection_id,
+                "previous_name": previous_name,
+                "corrected_name": item.name,
+                "category": item.category,
+                "location": item.location,
+                "snapshot_id": context.get("review_snapshot_id"),
+                "snapshot_path": context.get("review_snapshot_path"),
+                "bbox": context.get("detection_bbox"),
+            },
+        )
+    )
+    store._save()
 
 
 @app.get("/health")
@@ -121,7 +200,7 @@ def process_detection(snapshot_id: str, backend: str = "fixture") -> list[dict[s
 
 @app.get("/inventory")
 def inventory() -> list[dict[str, Any]]:
-    return [asdict(item) for item in store.inventory]
+    return [_inventory_row(item) for item in store.inventory]
 
 
 @app.post("/inventory")
@@ -151,11 +230,15 @@ def patch_inventory_item(item_id: str, payload: ItemPatch) -> dict[str, Any]:
     item = next((entry for entry in store.inventory if entry.id == item_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="Inventory item not found.")
+    previous_name = item.name
+    previously_confirmed = item.confirmed
     updates = payload.model_dump(exclude_unset=True)
     for key, value in updates.items():
         setattr(item, key, value)
     store.upsert_item(item)
-    return asdict(item)
+    if item.confirmed and (previous_name != item.name or (not previously_confirmed and "confirmed" in updates)):
+        _record_training_correction(item, previous_name)
+    return _inventory_row(item)
 
 
 @app.delete("/inventory/{item_id}")
