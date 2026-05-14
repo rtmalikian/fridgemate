@@ -141,13 +141,26 @@ function App() {
     }
   };
 
-  const confirmItem = async (item: InventoryItem, label?: string) => {
-    const nextName = label?.trim() || item.name;
+  const updateReviewItem = async (item: InventoryItem, updates: Partial<InventoryItem>) => {
     await api(`/inventory/${item.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ name: nextName, confirmed: true }),
+      body: JSON.stringify(updates),
     });
     await load();
+  };
+
+  const confirmItem = async (item: InventoryItem, label?: string) => {
+    const nextName = label?.trim() || item.name;
+    await updateReviewItem(item, { name: nextName, confirmed: true });
+  };
+
+  const markNotFood = async (item: InventoryItem) => {
+    await updateReviewItem(item, {
+      name: 'not_food',
+      category: 'not_food',
+      status: 'not_food',
+      confirmed: true,
+    });
   };
 
   const addManualItem = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -216,7 +229,7 @@ function App() {
               <EmptyState text="No urgent food alerts yet." />
             ) : (
               <div className="item-list">
-                {expiringSoon.map((item) => <InventoryRow key={item.id} item={item} onConfirm={confirmItem} />)}
+                {expiringSoon.map((item) => <InventoryRow key={item.id} item={item} onConfirm={confirmItem} onNotFood={markNotFood} />)}
               </div>
             )}
           </Panel>
@@ -244,7 +257,7 @@ function App() {
               <EmptyState text="Run fixture capture to seed the prototype inventory." />
             ) : (
               <div className="item-list">
-                {inventory.map((item) => <InventoryRow key={item.id} item={item} onConfirm={confirmItem} />)}
+                {inventory.map((item) => <InventoryRow key={item.id} item={item} onConfirm={confirmItem} onNotFood={markNotFood} />)}
               </div>
             )}
           </Panel>
@@ -356,7 +369,15 @@ function EmptyState({ text }: { text: string }) {
   return <p className="empty">{text}</p>;
 }
 
-function InventoryRow({ item, onConfirm }: { item: InventoryItem; onConfirm: (item: InventoryItem, label?: string) => void }) {
+function InventoryRow({
+  item,
+  onConfirm,
+  onNotFood,
+}: {
+  item: InventoryItem;
+  onConfirm: (item: InventoryItem, label?: string) => void;
+  onNotFood: (item: InventoryItem) => void;
+}) {
   const [label, setLabel] = useState(item.name === 'unknown' ? '' : item.name);
   const needsReview = !item.confirmed;
 
@@ -385,6 +406,7 @@ function InventoryRow({ item, onConfirm }: { item: InventoryItem; onConfirm: (it
               placeholder="What is this item?"
             />
             <button className="small" type="submit">Save label</button>
+            <button className="small secondary" type="button" onClick={() => onNotFood(item)}>Not food</button>
           </form>
         )}
       </div>

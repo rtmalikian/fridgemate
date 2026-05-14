@@ -8,7 +8,7 @@ from backend.app.settings import Settings
 
 
 MIN_MANUAL_REVIEW_REGIONS = 6
-MAX_HEURISTIC_REGIONS = 12
+MAX_HEURISTIC_REGIONS = 18
 
 
 def _load_fixture_detection_map(settings: Settings, snapshot: Snapshot) -> list[dict[str, object]]:
@@ -76,6 +76,24 @@ def _dedupe_boxes(boxes: list[list[float]], limit: int) -> list[list[float]]:
     return kept
 
 
+def _boxes_from_mask(cv2: object, mask: object, width: int, height: int) -> list[list[float]]:
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    boxes: list[list[float]] = []
+    image_area = width * height
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        area = w * h
+        if area < (image_area * 0.01) or area > (image_area * 0.7):
+            continue
+        if w < width * 0.06 or h < height * 0.06:
+            continue
+        aspect = w / h if h else 0
+        if aspect < 0.2 or aspect > 5.0:
+            continue
+        boxes.append(_normalized_bbox(x, y, w, h, width, height))
+    return boxes
+
+
 def _grid_boxes(width: int, height: int) -> list[list[float]]:
     columns = 3 if width >= height else 2
     rows = 2 if width >= height else 3
@@ -107,7 +125,25 @@ def _write_crop(cv2: object, image: object, snapshot: Snapshot, detection_id: st
     bottom = min(height, int(bbox[3] * height))
     if right <= left or bottom <= top:
         return None
-    crop = image[top:bottom, left:right]
+    box_w = right - left
+    box_h = bottom - top
+    pad_x = max(12, int(box_w * 0.35))
+    pad_y = max(12, int(box_h * 0.35))
+    context_left = max(0, left - pad_x)
+    context_top = max(0, top - pad_y)
+    context_right = min(width, right + pad_x)
+    context_bottom = min(height, bottom + pad_y)
+    crop = image[context_top:context_bottom, context_left:context_right].copy()
+    rel_left = left - context_left
+    rel_top = top - context_top
+    rel_right = right - context_left
+    rel_bottom = bottom - context_top
+    thickness = max(3, min(crop.shape[:2]) // 32)
+    overlay = crop.copy()
+    cv2.rectangle(overlay, (rel_left, rel_top), (rel_right - 1, rel_bottom - 1), (15, 220, 85), thickness + 4)
+    crop = cv2.addWeighted(overlay, 0.7, crop, 0.3, 0)
+    cv2.rectangle(crop, (rel_left, rel_top), (rel_right - 1, rel_bottom - 1), (255, 255, 255), max(1, thickness // 2))
+    cv2.circle(crop, (rel_left, rel_top), max(4, thickness + 1), (15, 220, 85), -1)
     crop_dir = source.parent / "crops"
     crop_dir.mkdir(parents=True, exist_ok=True)
     target = crop_dir / f"{source.stem}_{detection_id}.jpg"
@@ -149,19 +185,22 @@ def process_heuristic_snapshot(snapshot: Snapshot) -> list[Detection]:
     edges = cv2.Canny(blurred, 40, 120)
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
     saturation_mask = cv2.inRange(hsv[:, :, 1], 35, 255)
+    dark_mask = cv2.inRange(gray, 0, 105)
+    bright_mask = cv2.inRange(gray, 175, 255)
+    adaptive_mask = cv2.adaptiveThreshold(blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 7)
     edge_mask = cv2.dilate(edges, np.ones((5, 5), np.uint8), iterations=1)
-    combined = cv2.morphologyEx(cv2.bitwise_or(edge_mask, saturation_mask), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
-    contours, _ = cv2.findContours(combined, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     boxes: list[list[float]] = []
-    image_area = width * height
-    for contour in contours:
-        x, y, w, h = cv2.boundingRect(contour)
-        area = w * h
-        if area < (image_area * 0.015) or area > (image_area * 0.75):
-            continue
-        if w < width * 0.08 or h < height * 0.08:
-            continue
-        boxes.append(_normalized_bbox(x, y, w, h, width, height))
+    kernels = [np.ones((5, 5), np.uint8), np.ones((9, 9), np.uint8), np.ones((13, 13), np.uint8)]
+    masks = [
+        cv2.bitwise_or(edge_mask, saturation_mask),
+        cv2.bitwise_or(adaptive_mask, saturation_mask),
+        cv2.bitwise_or(dark_mask, bright_mask),
+    ]
+    for mask in masks:
+        for kernel in kernels:
+            opened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+            closed = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel)
+            boxes.extend(_boxes_from_mask(cv2, closed, width, height))
 
     boxes = _dedupe_boxes(boxes, MAX_HEURISTIC_REGIONS)
     contour_box_keys = {tuple(box) for box in boxes}

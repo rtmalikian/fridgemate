@@ -178,9 +178,11 @@ Apply the migration after reviewing the report:
 PYTHONPATH=. ./.venv/bin/python scripts/reprocess_manual_uploads.py --apply
 ```
 
-The apply mode writes a JSON backup in `data/`, discovers uploaded image files that are missing from SQLite, preserves confirmed inventory items, removes stale unconfirmed heuristic detections for manual/pantry snapshots, and creates new multi-region review candidates.
+The apply mode writes a JSON backup in `data/`, discovers uploaded image files that are missing from SQLite, preserves confirmed inventory items, removes stale unconfirmed heuristic detections for manual/pantry snapshots, and creates new multi-region review candidates. Candidate thumbnails include surrounding visual context and draw a green bounding box around the proposed object region.
 
 Backend tests preserve and restore the local SQLite store around manual-upload API tests so verification runs do not erase uploaded-photo state.
+
+Review items can also be marked `not_food`. Those corrections are stored as confirmed negative examples, relabel the linked detection to `not_food`, and prevent the candidate from being treated as a food item in alerts.
 
 ## Notes
 

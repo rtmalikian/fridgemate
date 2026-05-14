@@ -42,3 +42,7 @@ def test_heuristic_snapshot_creates_multiple_review_regions(tmp_path) -> None:
     assert {detection.zone for detection in detections} == {"fridge_middle"}
     assert all(detection.needs_confirmation for detection in detections)
     assert all(detection.crop_path for detection in detections)
+    first_crop = cv2.imread(detections[0].crop_path)
+    assert first_crop is not None
+    assert int(first_crop[:, :, 1].max()) > 180
+    assert int(first_crop[:4, :, 1].max()) < 250

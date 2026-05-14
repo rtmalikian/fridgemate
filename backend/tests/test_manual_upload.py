@@ -113,3 +113,23 @@ def test_confirming_manual_detection_updates_training_label() -> None:
     events = client.get(f"/inventory/{item['id']}/events").json()
     assert events[-1]["event_type"] == "user_training_correction"
     assert events[-1]["details"]["corrected_name"] == "apples"
+
+
+def test_manual_detection_can_be_marked_not_food() -> None:
+    client = TestClient(app)
+    upload_response = upload(client, "freezer_drawer")
+    detection_id = upload_response.json()["detections"][0]["id"]
+    item = client.get("/inventory").json()[0]
+
+    response = client.patch(
+        f"/inventory/{item['id']}",
+        json={"name": "not_food", "category": "not_food", "status": "not_food", "confirmed": True},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["category"] == "not_food"
+    assert payload["status"] == "not_food"
+    assert payload["confirmed"] is True
+    detection = next(entry for entry in store.detections if entry.id == detection_id)
+    assert detection.label == "not_food"

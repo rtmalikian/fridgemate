@@ -15,3 +15,5 @@
 - Backed up `README.md`, `CHANGELOG.md`, and `project-edit-backups.md` to `backups/*20260514Treprocess-command.bak` before adding the manual upload reprocess command.
 - Backed up manual upload tests, README, changelog, and edit-log files to `backups/*20260514Tstore-test-isolation.bak` before making API tests restore the local SQLite store.
 - Backed up the reprocess script, README, changelog, and edit-log files to `backups/*20260514Tdiscover-files.bak` before adding missing upload file discovery.
+- Backed up vision, frontend, manual upload tests, README, changelog, and edit-log files to `backups/*20260514Tbordered-crops-not-food.bak` before adding bordered crops and the Not food action.
+- Backed up vision, vision tests, README, changelog, and edit-log files to `backups/*20260514Tcontext-box-thumbnails.bak` before changing review thumbnails to contextual object-box overlays.

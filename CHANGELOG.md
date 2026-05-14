@@ -9,3 +9,4 @@
 - Added `scripts/reprocess_manual_uploads.py` to dry-run duplicate checks and reprocess existing manual/pantry uploads into fresh multi-region review candidates.
 - Hardened manual-upload tests so they restore the SQLite store after each test and do not leave test-only uploads in the local demo database.
 - Extended the reprocess command so it discovers uploaded pantry/manual image files missing from SQLite before rebuilding detections.
+- Added contextual review thumbnails with a green bounding box around the proposed object, expanded OpenCV proposal masks, and added a `Not food` review action for negative examples.
