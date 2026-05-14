@@ -11,3 +11,4 @@
 - Backed up backend, frontend, README, dataset notes, tests, and edit-log files to `backups/*20260514Treview-thumbnails.bak` before adding review thumbnails and training corrections.
 - Backed up `data/fridgemate.sqlite3` to `backups/fridgemate.sqlite3.20260514Tbefore-demo-state-repair.bak` before repairing the local demo store from the latest export and uploaded image files.
 - Backed up `backend/app/services/vision.py`, manual upload tests, vision tests, and edit-log files to `backups/*20260514Tmulti-object-proposals.bak` before adding multi-object OpenCV review proposals.
+- Backed up `README.md` and `project-edit-backups.md` to `backups/*20260514Tmulti-object-docs.bak` before documenting multi-object review behavior and adding `CHANGELOG.md`.
