@@ -2,20 +2,20 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import datetime, timedelta
-from pathlib import Path
-from shutil import copyfile
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from backend.app.locations import MANUAL_UPLOAD_LOCATIONS
 from backend.app.schemas import InventoryItem, Snapshot, new_id
 from backend.app.services.barcode import lookup_openfoodfacts
 from backend.app.services.camera import camera_status, capture_fixture_snapshots, capture_usb_snapshots
 from backend.app.services.exporter import write_backup
 from backend.app.services.inventory import build_alerts
+from backend.app.services.manual_upload import save_and_process_manual_photos
 from backend.app.services.recipes import suggest_recipes
 from backend.app.services.vision import identify_with_optional_ai, process_snapshot
 from backend.app.settings import settings
@@ -77,6 +77,10 @@ def config_profile() -> dict[str, object]:
         "camera_indexes": settings.camera_indexes,
         "cloud_ai_enabled": settings.cloud_ai_enabled,
         "ai_provider": settings.ai_provider,
+        "manual_upload_locations": [
+            {"value": value, "label": label}
+            for value, label in MANUAL_UPLOAD_LOCATIONS.items()
+        ],
     }
 
 
@@ -217,18 +221,18 @@ def recipe_suggestions() -> list[dict[str, Any]]:
 
 @app.post("/pantry/photos")
 async def upload_pantry_photos(files: list[UploadFile] = File(...)) -> dict[str, object]:
-    pantry_dir = settings.snapshot_dir / "pantry"
-    pantry_dir.mkdir(parents=True, exist_ok=True)
-    snapshots: list[Snapshot] = []
-    for upload in files:
-        target = pantry_dir / f"{datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')}_{upload.filename}"
-        with target.open("wb") as handle:
-            handle.write(await upload.read())
-        snapshot = Snapshot(id=new_id("snap"), zone="pantry", path=str(target), captured_at=datetime.utcnow().isoformat())
-        snapshots.append(snapshot)
-    store.set_pantry_uploaded_now(datetime.utcnow().isoformat())
-    store.add_snapshots(snapshots)
-    return {"uploaded": len(snapshots), "snapshots": [asdict(snapshot) for snapshot in snapshots]}
+    return await save_and_process_manual_photos(settings, store, "pantry", files)
+
+
+@app.post("/manual/photos")
+async def upload_manual_photos(
+    location: str = Form(...),
+    files: list[UploadFile] = File(...),
+) -> dict[str, object]:
+    try:
+        return await save_and_process_manual_photos(settings, store, location, files)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/pantry/reminder")

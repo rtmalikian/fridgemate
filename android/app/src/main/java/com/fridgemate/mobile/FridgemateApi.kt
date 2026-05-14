@@ -36,6 +36,11 @@ data class MobileSummary(
     val needsReviewCount: Int
 )
 
+data class MobileLocation(
+    val value: String,
+    val label: String
+)
+
 class FridgemateApi(private val serverUrl: String) {
     fun health(): Boolean {
         val response = request("GET", "/health")
@@ -95,11 +100,23 @@ class FridgemateApi(private val serverUrl: String) {
         request("PATCH", "/inventory/$id", JSONObject(mapOf("confirmed" to true)).toString())
     }
 
-    fun uploadPantryPhotos(contentResolver: ContentResolver, uris: List<Uri>): Int {
+    fun locations(): List<MobileLocation> {
+        val row = JSONObject(request("GET", "/config/profile"))
+        val rows = row.optJSONArray("manual_upload_locations") ?: JSONArray()
+        return List(rows.length()) { index ->
+            val location = rows.getJSONObject(index)
+            MobileLocation(
+                value = location.getString("value"),
+                label = location.getString("label")
+            )
+        }
+    }
+
+    fun uploadManualPhotos(contentResolver: ContentResolver, uris: List<Uri>, location: String): Int {
         if (uris.isEmpty()) return 0
         val boundary = "FridgemateBoundary${System.currentTimeMillis()}"
         val base = serverUrl.trimEnd('/')
-        val connection = URL("$base/pantry/photos").openConnection() as HttpURLConnection
+        val connection = URL("$base/manual/photos").openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
         connection.connectTimeout = 8000
         connection.readTimeout = 15000
@@ -108,8 +125,12 @@ class FridgemateApi(private val serverUrl: String) {
         connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
 
         BufferedOutputStream(connection.outputStream).use { output ->
+            output.write("--$boundary\r\n".toByteArray())
+            output.write("Content-Disposition: form-data; name=\"location\"\r\n\r\n".toByteArray())
+            output.write(location.toByteArray())
+            output.write("\r\n".toByteArray())
             uris.forEachIndexed { index, uri ->
-                val name = "pantry_${index + 1}.jpg"
+                val name = "${location}_${index + 1}.jpg"
                 output.write("--$boundary\r\n".toByteArray())
                 output.write("Content-Disposition: form-data; name=\"files\"; filename=\"$name\"\r\n".toByteArray())
                 output.write("Content-Type: image/jpeg\r\n\r\n".toByteArray())

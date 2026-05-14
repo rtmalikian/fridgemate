@@ -6,3 +6,5 @@
 - No existing project files required backup before editing.
 - Added backend, fixture data, tests, web dashboard, Android companion skeleton, docs, and prompt artifact.
 - Backed up `README.md` to `backups/README.md.20260514T1305.bak` before adding README screenshot references.
+- Backed up backend, frontend, Android, README, and edit-log files to `backups/*20260514Tmanual-upload.bak` before adding manual photo upload by location.
+- Backed up `backend/app/services/vision.py`, `backend/tests/test_manual_upload.py`, and `project-edit-backups.md` to `backups/*20260514Tmanual-upload-fallback.bak` before adding a reviewable detection fallback for readable manual photos.

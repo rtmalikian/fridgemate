@@ -18,6 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -49,6 +53,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FridgemateApp() {
     var serverUrl by remember { mutableStateOf("http://fridgemate.local:8000") }
@@ -57,6 +62,23 @@ fun FridgemateApp() {
     var inventory by remember { mutableStateOf(emptyList<MobileInventoryItem>()) }
     var recipes by remember { mutableStateOf(emptyList<MobileRecipe>()) }
     var summary by remember { mutableStateOf(MobileSummary(0, 0, 0)) }
+    var locations by remember {
+        mutableStateOf(
+            listOf(
+                MobileLocation("fridge_top", "Fridge top"),
+                MobileLocation("fridge_middle", "Fridge middle"),
+                MobileLocation("fridge_bottom", "Fridge bottom"),
+                MobileLocation("fridge_top_drawer", "Fridge top drawer"),
+                MobileLocation("fridge_bottom_drawer", "Fridge bottom drawer"),
+                MobileLocation("fridge_door", "Fridge door"),
+                MobileLocation("freezer", "Freezer"),
+                MobileLocation("freezer_drawer", "Freezer drawer"),
+                MobileLocation("pantry", "Pantry")
+            )
+        )
+    }
+    var selectedLocation by remember { mutableStateOf("pantry") }
+    var locationMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -66,13 +88,14 @@ fun FridgemateApp() {
             try {
                 val api = FridgemateApi(serverUrl)
                 val next = withContext(Dispatchers.IO) {
-                    Triple(api.alerts(), api.inventory(), api.recipes()) to api.caregiverSummary()
+                    Triple(api.alerts(), api.inventory(), api.recipes()) to Pair(api.caregiverSummary(), api.locations())
                 }
                 alerts = next.first.first
                 inventory = next.first.second
                 recipes = next.first.third
-                summary = next.second
-                OfflineCache(context).saveSummary(next.second)
+                summary = next.second.first
+                locations = next.second.second.ifEmpty { locations }
+                OfflineCache(context).saveSummary(next.second.first)
                 next.first.first.firstOrNull()?.let { NotificationHelper(context).notifyAlert(it) }
                 status = "Connected"
             } catch (error: Exception) {
@@ -89,15 +112,16 @@ fun FridgemateApp() {
             status = "Uploading pantry photos..."
             status = try {
                 val uploaded = withContext(Dispatchers.IO) {
-                    FridgemateApi(serverUrl).uploadPantryPhotos(
+                    FridgemateApi(serverUrl).uploadManualPhotos(
                         contentResolver = context.contentResolver,
-                        uris = uris
+                        uris = uris,
+                        location = selectedLocation
                     )
                 }
                 refresh()
-                "Uploaded $uploaded pantry photo${if (uploaded == 1) "" else "s"}"
+                "Uploaded $uploaded photo${if (uploaded == 1) "" else "s"} for ${locations.firstOrNull { it.value == selectedLocation }?.label ?: selectedLocation}"
             } catch (error: Exception) {
-                error.message ?: "Pantry upload failed"
+                error.message ?: "Photo upload failed"
             }
         }
     }
@@ -138,16 +162,46 @@ fun FridgemateApp() {
             }
         }
 
+        ExposedDropdownMenuBox(
+            expanded = locationMenuExpanded,
+            onExpandedChange = { locationMenuExpanded = !locationMenuExpanded }
+        ) {
+            OutlinedTextField(
+                value = locations.firstOrNull { it.value == selectedLocation }?.label ?: selectedLocation,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Photo location") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationMenuExpanded) },
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = locationMenuExpanded,
+                onDismissRequest = { locationMenuExpanded = false }
+            ) {
+                locations.forEach { location ->
+                    DropdownMenuItem(
+                        text = { Text(location.label) },
+                        onClick = {
+                            selectedLocation = location.value
+                            locationMenuExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
         Button(onClick = {
             pantryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }) {
-            Text("Upload Pantry Photos")
+            Text("Upload And Detect Photos")
         }
 
         Text(status)
 
         CompanionCard("Caregiver", "Inventory ${summary.inventoryCount} · use soon ${summary.useSoonCount} · review ${summary.needsReviewCount}")
-        CompanionCard("Pantry Photos", "Use the Android photo picker to upload weekly pantry images to /pantry/photos.")
+        CompanionCard("Manual Photo Upload", "Pick a fridge, freezer, or pantry location, then upload photos for local detection and review.")
 
         alerts.take(5).forEach { alert ->
             CompanionCard(alert.title, alert.message)

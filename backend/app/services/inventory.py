@@ -13,7 +13,9 @@ def merge_detections(existing: list[InventoryItem], detections: list[Detection])
     now = datetime.utcnow().isoformat()
 
     for detection in detections:
-        key = (detection.label.lower(), detection.zone)
+        normalized_label = detection.label.lower()
+        key_label = f"{normalized_label}:{detection.id}" if normalized_label == "unknown" else normalized_label
+        key = (key_label, detection.zone)
         item = by_key.get(key)
         if item:
             item.last_seen_at = now
@@ -89,4 +91,3 @@ def build_alerts(items: list[InventoryItem]) -> list[dict[str, object]]:
                 }
             )
     return alerts
-

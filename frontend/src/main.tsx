@@ -48,6 +48,11 @@ type RecipeSuggestion = {
   uses_soon: string[];
 };
 
+type ManualLocation = {
+  value: string;
+  label: string;
+};
+
 const api = async <T,>(path: string, options?: RequestInit): Promise<T> => {
   const response = await fetch(`/api${path}`, {
     headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
@@ -65,15 +70,28 @@ function App() {
   const [caregiver, setCaregiver] = useState<Record<string, unknown>>({});
   const [pantryDue, setPantryDue] = useState<boolean>(true);
   const [serverUrl, setServerUrl] = useState<string>('http://fridgemate.local:8000');
+  const [manualLocations, setManualLocations] = useState<ManualLocation[]>([
+    { value: 'fridge_top', label: 'Fridge top' },
+    { value: 'fridge_middle', label: 'Fridge middle' },
+    { value: 'fridge_bottom', label: 'Fridge bottom' },
+    { value: 'fridge_top_drawer', label: 'Fridge top drawer' },
+    { value: 'fridge_bottom_drawer', label: 'Fridge bottom drawer' },
+    { value: 'fridge_door', label: 'Fridge door' },
+    { value: 'freezer', label: 'Freezer' },
+    { value: 'freezer_drawer', label: 'Freezer drawer' },
+    { value: 'pantry', label: 'Pantry' },
+  ]);
   const [newItemName, setNewItemName] = useState('');
   const [newItemLocation, setNewItemLocation] = useState('pantry');
+  const [manualPhotoLocation, setManualPhotoLocation] = useState('pantry');
+  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     setError(null);
     try {
-      const [nextAlerts, nextInventory, nextCameras, nextRecipes, nextCaregiver, pantry, pairing] =
+      const [nextAlerts, nextInventory, nextCameras, nextRecipes, nextCaregiver, pantry, pairing, profile] =
         await Promise.all([
           api<Alert[]>('/alerts'),
           api<InventoryItem[]>('/inventory'),
@@ -82,6 +100,7 @@ function App() {
           api<Record<string, unknown>>('/caregiver/summary'),
           api<{ due: boolean }>('/pantry/reminder'),
           api<{ server_url: string }>('/mobile/pairing-qr'),
+          api<{ manual_upload_locations?: ManualLocation[] }>('/config/profile'),
         ]);
       setAlerts(nextAlerts);
       setInventory(nextInventory);
@@ -90,6 +109,9 @@ function App() {
       setCaregiver(nextCaregiver);
       setPantryDue(pantry.due);
       setServerUrl(pairing.server_url);
+      if (profile.manual_upload_locations?.length) {
+        setManualLocations(profile.manual_upload_locations);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load Fridgemate.');
     }
@@ -134,16 +156,24 @@ function App() {
     await load();
   };
 
-  const uploadPantryPhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadManualPhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files?.length) return;
+    setUploadMessage(null);
     const body = new FormData();
+    body.append('location', manualPhotoLocation);
     Array.from(files).forEach((file: File) => body.append('files', file));
-    const response = await fetch('/api/pantry/photos', { method: 'POST', body });
+    const response = await fetch('/api/manual/photos', { method: 'POST', body });
     if (!response.ok) {
       setError(await response.text());
       return;
     }
+    const payload = await response.json() as { uploaded: number; detections_created: number; location: string };
+    setUploadMessage(
+      `Uploaded ${payload.uploaded} photo${payload.uploaded === 1 ? '' : 's'} for ${formatZone(payload.location)}. ` +
+      `Created ${payload.detections_created} detection${payload.detections_created === 1 ? '' : 's'} for review.`,
+    );
+    event.target.value = '';
     await load();
   };
 
@@ -199,11 +229,9 @@ function App() {
                 value={newItemLocation}
                 onChange={(event) => setNewItemLocation(event.target.value)}
               >
-                <option value="fridge_top">Fridge top</option>
-                <option value="fridge_middle">Fridge middle</option>
-                <option value="fridge_bottom">Fridge bottom</option>
-                <option value="freezer">Freezer</option>
-                <option value="pantry">Pantry</option>
+                {manualLocations.map((location) => (
+                  <option key={location.value} value={location.value}>{location.label}</option>
+                ))}
               </select>
               <button type="submit">Add</button>
             </form>
@@ -262,14 +290,25 @@ function App() {
             </div>
           </Panel>
 
-          <Panel title="Pantry">
+          <Panel title="Manual Photo Upload">
             <p className="support-text">
-              Weekly pantry photos help Fridgemate index dry goods without adding more mounted cameras.
+              Upload fridge, freezer, or pantry photos. Fridgemate will create local detection regions that need confirmation.
             </p>
+            <select
+              aria-label="Manual photo location"
+              className="full-control"
+              value={manualPhotoLocation}
+              onChange={(event) => setManualPhotoLocation(event.target.value)}
+            >
+              {manualLocations.map((location) => (
+                <option key={location.value} value={location.value}>{location.label}</option>
+              ))}
+            </select>
             <label className="upload-button">
-              Upload pantry photos
-              <input type="file" multiple accept="image/*,.svg" onChange={uploadPantryPhotos} />
+              Upload and detect photos
+              <input type="file" multiple accept="image/*,.svg" onChange={uploadManualPhotos} />
             </label>
+            {uploadMessage && <p className="success-text">{uploadMessage}</p>}
           </Panel>
 
           <Panel title="Caregiver Summary">

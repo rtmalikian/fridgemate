@@ -69,6 +69,19 @@ def process_heuristic_snapshot(snapshot: Snapshot) -> list[Detection]:
                 needs_confirmation=True,
             )
         )
+    if not detections:
+        detections.append(
+            Detection(
+                id=new_id("det"),
+                snapshot_id=snapshot.id,
+                label="unknown",
+                confidence=0.15,
+                bbox=[0.05, 0.05, 0.95, 0.95],
+                zone=snapshot.zone,
+                source="heuristic_fallback",
+                needs_confirmation=True,
+            )
+        )
     return detections
 
 

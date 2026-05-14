@@ -47,6 +47,11 @@ button.full {
   width: 100%;
 }
 
+.full-control {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
 input,
 select {
   min-height: 42px;
@@ -95,6 +100,7 @@ code {
 
 .topbar p,
 .support-text,
+.success-text,
 .empty,
 .inventory-row p,
 .recipe p,
@@ -204,6 +210,13 @@ code {
   cursor: pointer;
   font-size: 14px;
   font-weight: 800;
+}
+
+.success-text {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #245d3f;
 }
 
 .upload-button input {

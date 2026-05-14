@@ -9,7 +9,12 @@ Suggested zones:
 - `fridge_top`
 - `fridge_middle`
 - `fridge_bottom`
+- `fridge_top_drawer`
+- `fridge_bottom_drawer`
+- `fridge_door`
 - `freezer`
+- `freezer_drawer`
+- `pantry`
 
 ## Safety And Placement
 
@@ -35,4 +40,3 @@ Beelink mini PC:
 - More CPU headroom.
 - Better for local OCR, embeddings, ONNX/TFLite inference, and local VLM experiments.
 - Same cameras, API, and UI as the Pi profile.
-

@@ -23,6 +23,7 @@ The prototype runs with fixture images on a laptop and is shaped for deployment 
 - Shelf-life scoring from local seed rules.
 - Recipe suggestions from local recipe data.
 - Pantry photo upload endpoint and web upload control.
+- Manual fridge/freezer/pantry photo upload with location selection and local detection regions for review.
 - Web dashboard for inventory, alerts, recipes, camera health, caregiver summary, and Android pairing.
 - Android companion skeleton with Compose screens and API contract.
 - Tests for freshness, inventory merge behavior, recipe ranking, fixture vision, and backup export.
@@ -133,6 +134,7 @@ Implemented endpoints:
 - `PATCH /alerts/{id}/acknowledge`
 - `GET /recipes/suggestions`
 - `POST /pantry/photos`
+- `POST /manual/photos`
 - `GET /pantry/reminder`
 - `PATCH /pantry/reminder`
 - `POST /barcode/lookup`
