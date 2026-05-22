@@ -51,6 +51,8 @@ npm run dev
 
 Open the web app at `http://localhost:5173`.
 
+By default, the backend only accepts browser CORS requests from `http://localhost:5173` and `http://127.0.0.1:5173`. Set `FRIDGEMATE_CORS_ALLOWED_ORIGINS` to a comma-separated list of trusted web origins if the dashboard is served from another host.
+
 README screenshots:
 
 ```bash

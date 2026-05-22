@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hardened backend CORS defaults so browser requests are limited to configured trusted dashboard origins.
+
 ## 2026-05-14
 
 - Added manual fridge, freezer, and pantry photo upload locations.
