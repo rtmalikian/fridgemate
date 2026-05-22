@@ -22,6 +22,7 @@ class Settings:
     openfoodfacts_user_agent: str
     camera_indexes: list[int]
     camera_zones: list[str]
+    cors_allowed_origins: list[str]
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -43,6 +44,10 @@ class Settings:
             camera_zones=_split_csv(
                 os.getenv("FRIDGEMATE_CAMERA_ZONES", "fridge_top,fridge_middle,fridge_bottom,freezer"),
                 ["fridge_top", "fridge_middle", "fridge_bottom", "freezer"],
+            ),
+            cors_allowed_origins=_split_csv(
+                os.getenv("FRIDGEMATE_CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"),
+                ["http://localhost:5173", "http://127.0.0.1:5173"],
             ),
         )
 
