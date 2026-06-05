@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-06-05
+
+### Security hardening
+
+- **Upload validation**: file uploads now reject non-image file extensions (`.py`, `.html`, `.exe`, etc.) and enforce a 10 MB per-file size limit. Previously any file type could be uploaded to disk.
+- **Filename sanitisation**: uploaded filenames are stripped of directory components and special characters to prevent path traversal and injection.
+- **Barcode input validation**: barcode lookup now rejects inputs containing characters outside `[a-zA-Z0-9-]`, preventing URL injection via crafted barcode values.
+- **CORS restriction**: changed `allow_origins=["*"]` to an explicit allow-list of localhost and `fridgemate.local` origins. This is correct for a local-first appliance and removes the unsafe wildcard.
+- Added `backend/tests/test_upload_security.py` with 21 tests covering all new validation logic.
+
 ## 2026-05-14
 
 - Added manual fridge, freezer, and pantry photo upload locations.

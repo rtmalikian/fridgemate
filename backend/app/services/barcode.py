@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 
+_BARCODE_SAFE_RE = re.compile(r"^[a-zA-Z0-9\-]+$")
+
 
 def lookup_openfoodfacts(barcode: str, user_agent: str) -> dict[str, object]:
+    if not barcode or not _BARCODE_SAFE_RE.match(barcode):
+        return {"ok": False, "barcode": barcode, "error": "Invalid barcode format."}
     url = f"https://world.openfoodfacts.org/api/v2/product/{barcode}.json"
     request = urllib.request.Request(url, headers={"User-Agent": user_agent})
     try:

@@ -22,10 +22,22 @@ from backend.app.services.vision import identify_with_optional_ai, process_snaps
 from backend.app.settings import settings
 from backend.app.store import store
 
+LOCAL_ORIGINS: list[str] = [
+    "http://localhost",
+    "http://localhost:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:8000",
+    "http://fridgemate.local",
+    "http://fridgemate.local:5173",
+    "http://fridgemate.local:8000",
+]
+
 app = FastAPI(title="Fridgemate", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=LOCAL_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
